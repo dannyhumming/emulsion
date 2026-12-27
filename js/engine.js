@@ -6,6 +6,7 @@ const SH = { ...SH0, NIGHT };
 const f16 = b64 => { const s = atob(b64), n = s.length, u = new Uint8Array(n); for (let i = 0; i < n; i++) u[i] = s.charCodeAt(i); return u.buffer; };
 const ID3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
 export const SRGB_TO_P3 = [0.822462, 0.177538, 0, 0.033194, 0.966806, 0, 0.017083, 0.072397, 0.91052];   // row major
+const P3_TO_SRGB = [1.22494, -0.22494, 0, -0.042057, 1.042057, 0, -0.019638, -0.078636, 1.098274];
 const colMajor = m => [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]];
 const mul3 = (a, b) => { const o = new Array(9); for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) o[r * 3 + c] = a[r * 3] * b[c] + a[r * 3 + 1] * b[3 + c] + a[r * 3 + 2] * b[6 + c]; return o; };
 
@@ -135,6 +136,8 @@ export class Engine {
   shrink(w, h, cb) { const s = this.src, r = this.rt('shrink', w, h, { byte: true }); this.use('SHRINK'); this.set({ uSrc: s.tex, uStep: [1 / w, 1 / h], uLinear: s.linear ? 1 : 0, uGain: s.gain || 1 }); this.draw(r); this.later(r, cb); }
   setStamp(canvas) { const gl = this.gl; if (!this.stamp) this.stamp = this.tex(gl.LINEAR); gl.bindTexture(gl.TEXTURE_2D, this.stamp); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas); this.stampA = canvas.width / canvas.height; }
 
+  // the way from the source's colours to scene light in Display-P3; curve: the phone's tone curve is undone on the way
+  space(curve) { const s = this.src; return curve ? { uTo709: colMajor(s.p3 ? P3_TO_SRGB : ID3), uToP3: colMajor(SRGB_TO_P3) } : { uTo709: ID3, uToP3: colMajor(s.toP3 || (s.p3 ? ID3 : SRGB_TO_P3)) }; }
   // frame geometry: output uv (0,0 = bottom left on the GPU) -> source uv (0,0 = first uploaded row = top)
   static map({ sw, sh, aspect, yup = false, rot = 0, flip = false, zoom = 1, cx = .5, cy = .5, tilt = 0 }) {
     const q = ((rot % 4) + 4) % 4, W = q & 1 ? sh : sw, H = q & 1 ? sw : sh;    // source as seen after rotation
@@ -166,7 +169,7 @@ export class Engine {
     const flick = vid ? L.flicker * .022 * ((rnd() - .5) * 1.2 + slow(fr / 24 * 6)) : 0;
     const distort = L.barrel * .085, ca = L.fringe * .0045, inset = (vid ? 1 + L.weave * .0045 : 1);
     const scan = {
-      uSrc: s.tex, uMap: g.m, uToP3: colMajor(s.toP3 || (s.p3 ? ID3 : SRGB_TO_P3)), uSrcSize: [s.w, s.h], uAspect: aspect, uDistort: distort, uCA: ca,
+      uSrc: s.tex, uMap: g.m, ...this.space(!s.raw), uSrcSize: [s.w, s.h], uAspect: aspect, uDistort: distort, uCA: ca,
       uHi: s.raw ? 0 : .80 * (L.latitude ?? 1), uK: s.raw ? 1 : 1.10, uLinear: s.linear ? 1 : 0, uGain: s.gain || 1, uZoom: inset, uWeave: weave, uNoCurve: s.raw ? 1 : 0,
     };
     // full resolution scan of this tile
@@ -245,9 +248,9 @@ export class Engine {
     this.draw(o.target || null, o.vp || [0, 0, reg[2], reg[3]]);
   }
   // scan a frame and keep it for the next render's motion blend
-  hold(G, w, h, key = 'v') {
+  hold(G, w, h, key = 'v', L = {}) {
     const s = this.src, g = Engine.map({ sw: s.w, sh: s.h, aspect: w / h, yup: s.yup, ...G, rot: (G.rot || 0) + (s.rot || 0) }), p = this.rt(key + 'P', w, h);
-    this.use('SCAN'); this.set({ uSrc: s.tex, uMap: g.m, uToP3: colMajor(s.toP3 || (s.p3 ? ID3 : SRGB_TO_P3)), uSrcSize: [s.w, s.h], uAspect: w / h, uDistort: 0, uCA: 0, uHi: .8, uK: 1.1, uLinear: s.linear ? 1 : 0, uGain: 1, uZoom: 1, uWeave: [0, 0], uNoCurve: 0, uRegion: [0, 0, w, h], uFoot: g.pxW / w }); this.draw(p); p.fr = -9;
+    this.use('SCAN'); this.set({ uSrc: s.tex, uMap: g.m, ...this.space(true), uSrcSize: [s.w, s.h], uAspect: w / h, uDistort: 0, uCA: 0, uHi: .8 * (L.latitude ?? 1), uK: 1.1, uLinear: s.linear ? 1 : 0, uGain: 1, uZoom: 1, uWeave: [0, 0], uNoCurve: 0, uRegion: [0, 0, w, h], uFoot: g.pxW / w }); this.draw(p); p.fr = -9;
   }
   star(key, src, L, gh, wide) {
     const gl = this.gl, w = src.w, h = src.h, sum = this.rt(key + 'St', w, h); gl.bindFramebuffer(gl.FRAMEBUFFER, sum.fb); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
@@ -275,7 +278,7 @@ export class Engine {
   proxy(size, key = 'proxy') {
     const s = this.src, q = (s.rot || 0) & 1, sw = q ? s.h : s.w, sh = q ? s.w : s.h, k = Math.min(1, size / Math.min(sw, sh)), w = Math.max(8, Math.round(sw * k)), h = Math.max(8, Math.round(sh * k));
     const g = Engine.map({ sw: s.w, sh: s.h, aspect: w / h, yup: s.yup, rot: s.rot || 0 }), r = this.rt(key, w, h);
-    this.use('SCAN'); this.set({ uSrc: s.tex, uMap: g.m, uToP3: colMajor(s.toP3 || (s.p3 ? ID3 : SRGB_TO_P3)), uSrcSize: [s.w, s.h], uAspect: w / h, uDistort: 0, uCA: 0, uHi: s.raw ? 0 : .8, uK: s.raw ? 1 : 1.1, uLinear: s.linear ? 1 : 0, uGain: s.gain || 1, uZoom: 1, uWeave: [0, 0], uNoCurve: s.raw ? 1 : 0, uRegion: [0, 0, w, h], uFoot: g.pxW / w }); this.draw(r);
+    this.use('SCAN'); this.set({ uSrc: s.tex, uMap: g.m, ...this.space(!s.raw), uSrcSize: [s.w, s.h], uAspect: w / h, uDistort: 0, uCA: 0, uHi: s.raw ? 0 : .8, uK: s.raw ? 1 : 1.1, uLinear: s.linear ? 1 : 0, uGain: s.gain || 1, uZoom: 1, uWeave: [0, 0], uNoCurve: s.raw ? 1 : 0, uRegion: [0, 0, w, h], uFoot: g.pxW / w }); this.draw(r);
     return { tex: r.t, w, h, p3: true, linear: true, toP3: null, raw: true, gain: 1, yup: true, rot: 0 };
   }
   with(src, fn) { const old = this.src; this.src = src; try { return fn(); } finally { this.src = old; } }
@@ -295,7 +298,7 @@ export class Engine {
   original(G, w, h, o = {}) {
     const s = this.src, aspect = w / h, g = Engine.map({ sw: s.w, sh: s.h, aspect, yup: s.yup, ...G, rot: (G.rot || 0) + (s.rot || 0) });
     const q = o.region || [0, 0, w, h], a = this.rt((o.key || 'v') + 'A', q[2], q[3]);
-    this.use('SCAN'); this.set({ uSrc: s.tex, uMap: g.m, uToP3: colMajor(s.toP3 || (s.p3 ? ID3 : SRGB_TO_P3)), uSrcSize: [s.w, s.h], uAspect: aspect, uDistort: 0, uCA: 0, uHi: 0, uK: 1, uLinear: s.linear ? 1 : 0, uGain: s.raw ? (s.gain || 1) * 1.15 : 1, uZoom: 1, uWeave: [0, 0], uNoCurve: 1, uRegion: [q[0] / w, q[1] / h, w, h], uFoot: g.pxW / w }); this.draw(a);
+    this.use('SCAN'); this.set({ uSrc: s.tex, uMap: g.m, ...this.space(false), uSrcSize: [s.w, s.h], uAspect: aspect, uDistort: 0, uCA: 0, uHi: 0, uK: 1, uLinear: s.linear ? 1 : 0, uGain: s.raw ? (s.gain || 1) * 1.15 : 1, uZoom: 1, uWeave: [0, 0], uNoCurve: 1, uRegion: [q[0] / w, q[1] / h, w, h], uFoot: g.pxW / w }); this.draw(a);
     this.use('RAWVIEW'); this.set({ uTex: a.t, uP3out: (o.p3 ?? this.p3) ? 1 : 0 }); this.draw(o.target || null, o.vp || [0, 0, q[2], q[3]]);
   }
   blit(tex, vp, o = {}) { this.use('BLIT'); this.set({ uTex: tex, uSrcRect: o.rect || [0, 0, 1, 1], uSize: [vp[2], vp[3]], uRound: o.round || 0, uDim: o.dim ?? 1, uBg: o.bg || [0, 0, 0] }); this.draw(null, vp); }

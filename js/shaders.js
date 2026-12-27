@@ -24,14 +24,17 @@ vec4 bicubic(sampler2D t, vec2 uv){
 
 // ---- 1. scan: camera picture -> scene light -------------------------------------------------
 export const SCAN = HEAD + `
-uniform sampler2D uSrc; uniform mat3 uMap; uniform vec4 uRegion; uniform mat3 uToP3; uniform vec2 uSrcSize;
+uniform sampler2D uSrc; uniform mat3 uMap; uniform vec4 uRegion; uniform mat3 uTo709, uToP3; uniform vec2 uSrcSize;
 uniform float uFoot, uAspect, uDistort, uCA, uHi, uK, uLinear, uGain, uZoom; uniform vec2 uWeave; uniform float uNoCurve;
 vec3 dec(vec3 v){ return mix(v/12.92, pow((v+.055)/1.055, vec3(2.4)), step(.04045,v)); }
 vec3 open(vec3 v){                       // undo the phone's tone curve: reopen highlights, relax the mid contrast
   vec3 l = uLinear>.5 ? max(v,0.) : dec(clamp(v,0.,1.));
-  if(uNoCurve>.5) return l*uGain;
-  vec3 s = l/(1.-uHi*pow(min(l,1.),vec3(3.2)));
-  return .18*pow(max(s,1e-6)/.18, vec3(1./uK))*uGain;
+  if(uNoCurve>.5) return max(uToP3*l,0.)*uGain;
+  // Always in the primaries of the camera stream, whatever space a picture arrives in. Otherwise a clipped red bulb would
+  // glow in the viewfinder and not in the kept picture. Colours beyond them (negative parts) grow with the strongest channel.
+  vec3 q = uTo709*l, a = max(q,1e-6), s = .18*pow(a/(1.-uHi*pow(min(a,1.),vec3(3.2)))/.18, vec3(1./uK));
+  s += min(q,0.)*max(s.r,max(s.g,s.b))/max(a.r,max(a.g,a.b));
+  return max(uToP3*s,0.)*uGain;
 }
 vec3 cub(vec2 s){                        // Mitchell-ish cubic for digital zoom
   vec2 p=s*uSrcSize-.5, f=fract(p); p-=f; vec3 c=vec3(0.); float W=0.;
@@ -56,7 +59,7 @@ void main(){
   vec2 uv=uRegion.xy+gl_FragCoord.xy/uRegion.zw+uWeave; vec3 c;
   if(uCA>0.) c=vec3(tap(lens(uv,uDistort-uCA)).r, tap(lens(uv,uDistort)).g, tap(lens(uv,uDistort+uCA)).b);
   else c=tap(lens(uv,uDistort));
-  o=vec4(max(uToP3*c,0.),1.);
+  o=vec4(max(c,0.),1.);
 }`;
 
 // ---- 2. depth of field ------------------------------------------------------------------------

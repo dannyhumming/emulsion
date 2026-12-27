@@ -71,7 +71,7 @@ export async function bakeFilm(film, item, look, blob, { height = 1080, progress
     for (let i = 0; i < N; i++) {
       if (signal?.aborted) throw new Error('cancelled'); const t = t0 + i / 24; let changed = false, mid = null;
       while (nxt && (!cur || nxt.timestamp <= t + 1 / 96)) { if (cur && cur !== mid) { if (fast && !mid && changed) mid = cur; else cur.close(); } cur = nxt; changed = true; nxt = (await it.next()).value; }
-      if (mid) { put(mid); eng.hold(G, w, h); mid.close(); } if (cur && (changed || i === 0)) put(cur); let fo = item.geo.focus; if (depthOf) fo = await depthOf(eng, i);
+      if (mid) { put(mid); eng.hold(G, w, h, 'v', look); mid.close(); } if (cur && (changed || i === 0)) put(cur); let fo = item.geo.focus; if (depthOf) fo = await depthOf(eng, i);
       eng.render(look, G, w, h, { seed: item.seed, frame: i, video: true, p3: false, quality: 1, max: 1920, blend: mid ? .5 : i ? (look.shutter || 0) * .34 : 0, held: !!mid, depth: !!depthOf, focus: fo, spot: item.geo.spot }); eng.gl.flush();
       const s = new m.VideoSample(cv, { timestamp: i / 24, duration: 1 / 24 }); await vs.add(s); s.close(); progress?.((i + 1) / N); if (i % 6 === 0) await new Promise(r => setTimeout(r));
     }

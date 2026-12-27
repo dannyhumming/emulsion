@@ -2,7 +2,7 @@
 import { S, eng, canvas, place, screenRatio, complete } from './core.js'; import { $, icon } from './ui.js'; import { PROFILES } from './looks.js';
 const ua = navigator.userAgent, mode = m => matchMedia(`(display-mode: ${m})`).matches;
 // where the app is running: from its own icon, in a tab on a phone, or on a computer
-export const here = { app: navigator.standalone === true || mode('standalone') || mode('fullscreen'), iphone: /iPhone|iPod/.test(ua), phone: /iPhone|iPad|iPod|Android/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1) };
+export const here = { app: navigator.standalone === true || mode('standalone'), iphone: /iPhone|iPod/.test(ua), phone: /iPhone|iPad|iPod|Android/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1) };
 const memo = (v) => { try { if (v) sessionStorage.setItem('here', 1); return !!sessionStorage.getItem('here'); } catch (e) { return !!v; } };
 
 export const Intro = {

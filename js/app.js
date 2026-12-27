@@ -7,7 +7,7 @@ const why = e => {
   const n = e?.name || ''; if (/NotAllowed|Security/.test(n)) return here.app ? 'The camera was not allowed. Tap the button and your phone asks again.' : here.iphone ? 'The camera is blocked. In iPhone Settings, open Apps, then Chrome, and switch Camera on.' : 'The camera is blocked for this page. Allow it in the address bar, then try again.';
   if (/NotFound|Overconstrained/.test(n) || !Camera.possible) return 'There is no camera here. You can practise on this scene or import pictures.'; if (/NotReadable|Abort/.test(n)) return 'Another app is holding the camera. Close it and try again.'; return 'The camera did not open: ' + (e?.message || n || 'unknown reason');
 };
-const hello = () => here.app ? 'Your iPhone asks for the camera each time you start Emulsion. Nothing you shoot leaves this phone.' : 'Nothing you shoot leaves this device.';
+const hello = () => here.app && here.iphone ? 'Your iPhone asks for the camera each time you start Emulsion. Nothing you shoot leaves this phone.' : 'Nothing you shoot leaves this device.';
 let refused = false;
 // A phone that has said no only asks again after a fresh start. If the answer came at once, nobody was asked at all:
 // then the phone only wants a tap first.
