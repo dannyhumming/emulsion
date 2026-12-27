@@ -6,11 +6,12 @@ root = pathlib.Path(__file__).resolve().parent.parent
 
 
 class Pages(http.server.SimpleHTTPRequestHandler):
+    where = root
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, '.webmanifest': 'application/manifest+json', '.js': 'application/javascript; charset=utf-8', '.woff2': 'font/woff2', '.onnx': 'application/octet-stream', '.gz': 'application/gzip'}
 
     def translate_path(self, path):
         path = path.split('?')[0].split('#')[0]
-        return str(root / path[len('/emulsion/'):]) if path.startswith('/emulsion/') and '..' not in path else '/nowhere'
+        return str(self.where / path[len('/emulsion/'):]) if path.startswith('/emulsion/') and '..' not in path else '/nowhere'
 
     def end_headers(self):
         self.send_header('Cache-Control', 'max-age=600'); super().end_headers()
@@ -18,7 +19,7 @@ class Pages(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 
 
-def server(port): return http.server.ThreadingHTTPServer(('127.0.0.1', port), Pages)
+def server(port, where=root): return http.server.ThreadingHTTPServer(('127.0.0.1', port), type('Here', (Pages,), {'where': pathlib.Path(where)}))
 
 
 if __name__ == '__main__':
