@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run this after every change, before committing:  python3 tools/stamp.py
 
-It writes the list of files and their fingerprints into sw.js. Phones compare that list with what they have, fetch only
+It writes the list of modules into index.html, and the list of files with their fingerprints into sw.js. Phones compare that list with what they have, fetch only
 what changed, and put the new version on at the next start. Without this step a change never reaches the phone.
 With --check it changes nothing and fails if sw.js is out of date."""
 import hashlib, json, pathlib, re, sys
@@ -9,6 +9,12 @@ import hashlib, json, pathlib, re, sys
 root = pathlib.Path(__file__).resolve().parent.parent
 # everything the app needs to open and work without a network. The depth lens (models/, ort.wasm.gz) is fetched on demand.
 parts = ['index.html', 'app.css', 'manifest.webmanifest', 'film.json', 'js/*.js', 'fonts/*.woff2', 'img/*', 'icons/icon-180.png', 'icons/icon-192.png', 'vendor/*.js', 'vendor/ort/*.js']
+# the page asks for its modules all at once instead of discovering them one by one
+page = root / 'index.html'; html = page.read_text(); top, more = html.split('<!-- modules, written by tools/stamp.py -->\n', 1); _, bottom = more.split('<!-- end of modules -->', 1)
+mods = sorted(p.name for p in (root / 'js').glob('*.js') if not p.name.endswith('worker.js') and p.name != 'raw.js')
+fresh = top + '<!-- modules, written by tools/stamp.py -->\n' + ''.join(f'<link rel="modulepreload" href="js/{m}">\n' for m in mods) + '<!-- end of modules -->' + bottom
+if '--check' in sys.argv: fresh == html or sys.exit('index.html is out of date: run python3 tools/stamp.py')
+else: page.write_text(fresh)
 files = sorted({p.relative_to(root).as_posix() for g in parts for p in root.glob(g) if p.is_file()})
 sums = {f: hashlib.sha256((root / f).read_bytes()).hexdigest()[:16] for f in files}
 version = re.search(r"VERSION = '([^']+)'", (root / 'js/version.js').read_text()).group(1)

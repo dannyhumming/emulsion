@@ -15,6 +15,14 @@ def check(what, ok, note=''):
 
 check('sw.js knows every file', subprocess.run([sys.executable, root / 'tools/stamp.py', '--check'], capture_output=True).returncode == 0, 'run tools/stamp.py if not')
 web = server(8779); threading.Thread(target=web.serve_forever, daemon=True).start(); url = 'http://localhost:8779/emulsion/'
+# colour patches, once as the camera stream delivers them and once as a kept original, both through the same film
+TWICE = """async () => {
+  const m = await import('./js/photo.js'), P = await import('./js/looks.js'), E = __em.eng, F = __em.Finder, W = 960, H = 720, c = document.createElement('canvas'), d = document.createElement('canvas'); F.paused = true; c.width = d.width = W; c.height = d.height = H;
+  const cols = ['#808080', '#d9a07c', '#b01e23', '#1f6b35', '#ff2a1e', '#20ff30', '#2a3cff', '#ffb030', '#ff30c0', '#ffffff', '#f4e6c8', '#30c8ff'], g = c.getContext('2d'); cols.forEach((k, i) => { g.fillStyle = k; g.fillRect(i % 4 * 240, (i / 4 | 0) * 240, 240, 240); });
+  const L = { ...P.complete(P.PROFILES[0].look), grain: 0, vignette: 0, edge: 0, dust: 0, aspect: '4:3' }, item = { src: 'still', look: L, geo: { tall: false } };
+  const seen = () => { const r = E.rt('twice', W, H, { byte: true }); E.render(L, m.geoOf(item), W, H, { key: 'tw', target: r, seed: 7, p3: true }); E.gl.bindFramebuffer(E.gl.FRAMEBUFFER, r.fb); const b = E.read(0, 0, W, H); return cols.flatMap((_, i) => { const k = ((H - 1 - ((i / 4 | 0) * 240 + 120)) * W + i % 4 * 240 + 120) * 4; return [b[k], b[k + 1], b[k + 2]]; }); };
+  E.useCamera(); E.upload(c, W, H, { p3: false }); const live = seen(); m.p3ctx(d).drawImage(c, 0, 0); await m.loadStill(E, await new Promise(r => d.toBlob(r, 'image/jpeg', .97)), item); const kept = seen(); F.paused = false; F.dirty = true; return Math.max(...live.map((v, i) => Math.abs(v - kept[i])));
+}"""
 SHARE = "Object.defineProperty(navigator,'standalone',{get:()=>true});window.shared=[];navigator.canShare=d=>!!d.files?.length;navigator.share=async d=>{for(const f of d.files||[])shared.push([f.name,f.type,f.size])}"
 with sync_playwright() as pw:
     exe = shutil.which('google-chrome') or shutil.which('chromium')
@@ -30,6 +38,7 @@ with sync_playwright() as pw:
     check('a picture is kept at full size', list(im.size) == size, im.size); check('it is a picture, not an empty canvas', hi - lo > 20); check('it knows its date', 306 in im.getexif()); check('it carries wide colour', b'Display P3' in (im.info.get('icc_profile') or b'').replace(b'\0', b''))
     g.evaluate("()=>{const o=window.__o=CanvasRenderingContext2D.prototype.drawImage;CanvasRenderingContext2D.prototype.drawImage=function(i,...a){if(this.canvas.width>300&&i instanceof HTMLVideoElement)return;return o.call(this,i,...a)}}")
     g.click('#bShutter'); kept(2); im = original(); lo, hi = im.convert('L').getextrema(); check('an empty canvas is caught', hi - lo > 20 and list(im.size) == size, g.evaluate('()=>__em.Roll.items[0].via')); g.evaluate('()=>{CanvasRenderingContext2D.prototype.drawImage=window.__o}')
+    gap = g.evaluate(TWICE); check('a kept picture looks like the viewfinder', gap <= 14, f'largest gap {gap} of 255, on pure and clipped colours')
     g.click('#bRoll'); g.wait_for_timeout(600); snap('3 roll'); g.click('.cell'); g.wait_for_function('__em.Dark.ready', timeout=60000); g.wait_for_timeout(800); snap('4 darkroom')
     g.click('#bExport'); g.wait_for_timeout(500); g.click('.sheet .big'); g.wait_for_function("shared.length||document.querySelector('.final')", timeout=180000)
     if g.locator('.final').count(): g.click('.sheet .big'); g.wait_for_timeout(500)
