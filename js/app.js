@@ -22,7 +22,7 @@ function toRoll() { Finder.leave(); show('rollview'); Roll.enter(); }
 const views = { intro: Intro, camera: Finder, dark: Dark };
 const relayout = () => views[S.view]?.layout?.();
 async function boot() {
-  await Fresh.first(); Intro.init({ camera: () => { wake(); openCamera(); }, practice: () => { wake(); Finder.practice(); go(); } });
+  Intro.init({ camera: () => { wake(); openCamera(); }, practice: () => { wake(); Finder.practice(); go(); } });
   try { await startEngine(); } catch (e) { Intro.enter(); $('#introline').textContent = 'This browser cannot run the film engine.'; Intro.say(String(e.message || e)); $('#openShutter').hidden = $('#practice').hidden = true; console.error(e); return; }
   addEventListener('gpu-lost', () => { Intro.enter(); Intro.say('The phone stopped the graphics twice, probably to save memory. Close some apps and open Emulsion again.'); }); setTimeout(() => once('lost'), 60000);
   window.__em = { S, eng, Finder, Roll, Dark, Store, Settings, Fresh }; const loop = t => { requestAnimationFrame(loop); if (eng.lost) return; try { views[S.view]?.frame(t); } catch (e) { if (!loop.said) { loop.said = 1; console.error(e); toast('Drawing failed: ' + e.message, 8000); } } };
@@ -34,11 +34,11 @@ async function boot() {
   addEventListener('pagehide', () => Dark.flush()); document.addEventListener('visibilitychange', () => { if (document.hidden) Dark.flush(); });
   const auto = Camera.possible && (S.set.camOK || once('ask')); Intro.enter(auto); if (!auto) Intro.say(Camera.possible ? hello() : why()); requestAnimationFrame(loop); await Roll.load(); Roll.count(); latest(); rescue().then(latest); setTimeout(() => Store.delBlob('~out').catch(() => {}), 4000);
   if (document.fonts?.ready) document.fonts.ready.then(() => { if (S.view === 'intro') Intro.layout(); }); if (auto) openCamera(true);
-  Fresh.busy = () => !!Finder.rec || !!Dark.working || Finder.pending > 0; setTimeout(() => Fresh.start(), 1200); const was = await Store.get('version', null); if (was !== VERSION) { Store.set('version', VERSION); if (was && NEWS) setTimeout(() => toast(NEWS, 7000), 5000); } window.__ready = 1;
+  Fresh.busy = () => !!Finder.rec || !!Dark.working || Finder.pending > 0; setTimeout(() => Fresh.start(), 1200); const was = await Store.get('version', null); if (was !== VERSION) { Store.set('version', VERSION); if (was && NEWS) setTimeout(() => toast(NEWS, 7000), 5000); } window.__ready = 1; once('again');
 }
 // a film that was being shot when the app was closed is put back together
 async function rescue() {
   const it = await Store.get('filming', null); if (!it) return; const from = it.id + '~rec', again = (it.tries || 0) > 0; it.tries = (it.tries || 0) + 1; await Store.set('filming', it);
   try { const raw = await Store.blob(from); if (raw?.size > 2e5) { await finish(it, raw, 0, again); delete it.tries; it.rev = Date.now(); it.fps ||= 24; it.n = (await Store.get('counter', 0)) + 1; await Store.set('counter', it.n); await Store.putItem(it); Roll.add(it); toast('The film that was cut off has been saved', 4000); } } catch (e) { Roll.err = e; } if ((await Store.get('filming', null))?.id === it.id) await Store.set('filming', null); await Store.delBlob(from).catch(() => {});
 }
-boot();
+boot().catch(window.trouble);
