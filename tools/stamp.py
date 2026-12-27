@@ -1,0 +1,20 @@
+#!/usr/bin/env python3
+"""Run this after every change, before committing:  python3 tools/stamp.py
+
+It writes the list of files and their fingerprints into sw.js. Phones compare that list with what they have, fetch only
+what changed, and put the new version on at the next start. Without this step a change never reaches the phone.
+With --check it changes nothing and fails if sw.js is out of date."""
+import hashlib, json, pathlib, re, sys
+
+root = pathlib.Path(__file__).resolve().parent.parent
+# everything the app needs to open and work without a network. The depth lens (models/, ort.wasm.gz) is fetched on demand.
+parts = ['index.html', 'app.css', 'manifest.webmanifest', 'film.json', 'js/*.js', 'fonts/*.woff2', 'img/*', 'icons/icon-180.png', 'icons/icon-192.png', 'vendor/*.js', 'vendor/ort/*.js']
+files = sorted({p.relative_to(root).as_posix() for g in parts for p in root.glob(g) if p.is_file()})
+sums = {f: hashlib.sha256((root / f).read_bytes()).hexdigest()[:16] for f in files}
+version = re.search(r"VERSION = '([^']+)'", (root / 'js/version.js').read_text()).group(1)
+sw = root / 'sw.js'; text = sw.read_text(); head, rest = text.split('// stamp\n', 1); _, tail = rest.split('// end of stamp', 1)
+body = json.dumps(sums, separators=(',', ':')); build = version + '-' + hashlib.sha256((body + head + tail).encode()).hexdigest()[:8]
+new = f"{head}// stamp\nconst BUILD = '{build}', FILES = {body};\n// end of stamp{tail}"
+if '--check' in sys.argv:
+    sys.exit(0 if new == text else 'sw.js is out of date: run python3 tools/stamp.py')
+sw.write_text(new); print(f'{build}: {len(files)} files, {sum((root / f).stat().st_size for f in files) / 1e6:.1f} MB')
