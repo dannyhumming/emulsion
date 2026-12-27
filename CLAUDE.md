@@ -22,6 +22,7 @@ This repository is the app itself, served by GitHub Pages from `main` at https:/
 - A Home Screen app is asked for the camera at every start (WebKit bug 327237). So the camera is never stopped when the app goes to the background: a muted camera returns without a question, a stopped one asks after a minute. `Finder.nurse()` brings a stuck one back.
 - Motion (`js/level.js`) also asks once per start and only after a tap, so it stays off until the owner wants it.
 - Under memory pressure a 12 megapixel canvas can come back empty without any error. `takePhoto()` checks for that and takes the frame from the GPU instead.
+- The live stream arrives in ordinary video colours, kept originals in Display-P3. `open()` in `shaders.js` undoes the phone's tone curve in the stream's primaries for both, so a kept picture glows exactly like the viewfinder. `check.py` measures it.
 - The share sheet needs a fresh tap. `Share.warm` tells whether the last one still counts.
 - The owner opens the page with Chrome, so instructions never mention Safari.
 

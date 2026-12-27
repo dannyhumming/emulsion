@@ -23,12 +23,43 @@
 <link rel="apple-touch-startup-image" href="icons/start-430x932.png" media="(device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)">
 <link rel="apple-touch-startup-image" href="icons/start-440x956.png" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)">
 <link rel="preload" href="film.json" as="fetch" type="application/json" crossorigin>
+<link rel="preload" href="fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/instrument.woff2" as="font" type="font/woff2" crossorigin>
+<!-- modules, written by tools/stamp.py -->
+<link rel="modulepreload" href="js/app.js">
+<link rel="modulepreload" href="js/awake.js">
+<link rel="modulepreload" href="js/camera.js">
+<link rel="modulepreload" href="js/core.js">
+<link rel="modulepreload" href="js/dark.js">
+<link rel="modulepreload" href="js/depth.js">
+<link rel="modulepreload" href="js/engine.js">
+<link rel="modulepreload" href="js/film.js">
+<link rel="modulepreload" href="js/finder.js">
+<link rel="modulepreload" href="js/fresh.js">
+<link rel="modulepreload" href="js/intro.js">
+<link rel="modulepreload" href="js/jpeg.js">
+<link rel="modulepreload" href="js/level.js">
+<link rel="modulepreload" href="js/looks.js">
+<link rel="modulepreload" href="js/p3.js">
+<link rel="modulepreload" href="js/photo.js">
+<link rel="modulepreload" href="js/roll.js">
+<link rel="modulepreload" href="js/scene.js">
+<link rel="modulepreload" href="js/settings.js">
+<link rel="modulepreload" href="js/shaders.js">
+<link rel="modulepreload" href="js/share.js">
+<link rel="modulepreload" href="js/sound.js">
+<link rel="modulepreload" href="js/stamp.js">
+<link rel="modulepreload" href="js/store.js">
+<link rel="modulepreload" href="js/ui.js">
+<link rel="modulepreload" href="js/version.js">
+<!-- end of modules -->
 <style>
 @font-face{font-family:Fraunces;src:url(fonts/fraunces.woff2) format("woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:"Instrument Sans";src:url(fonts/instrument.woff2) format("woff2");font-weight:400 700;font-display:swap}
 :root{color-scheme:dark;--ground:#090a17;--night:#0e1029;--dusk:#14162f;--rise:#1c2048;--bone:#f3e9da;--haze:#a6adcc;--dim:#6d7499;--lamp:#ffb347;--auburn:#c8602f;--frost:#9cc4ff;--line:rgba(166,173,204,.16);
 --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{height:100%;margin:0;overflow:hidden;background:var(--ground);color:var(--bone);overscroll-behavior:none}
 body{font:15px/1.4 "Instrument Sans",system-ui,-apple-system,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;position:fixed;inset:0;touch-action:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
