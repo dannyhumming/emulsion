@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Emulsion</title>
+<meta name="description" content="A film camera that lives in your phone.">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<!-- The status bar keeps its default style on purpose: together with #edge below it takes the page's own colour. The
+     see-through style puts a system blur over the top of the app on iOS 27. -->
+<meta name="theme-color" content="#090a17">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Emulsion">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="apple-touch-startup-image" href="icons/start-393x852.png" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="icons/start-852x393.png" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:landscape)">
+<link rel="apple-touch-startup-image" href="icons/start-402x874.png" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="icons/start-390x844.png" media="(device-width:390px) and (device-height:844px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="icons/start-430x932.png" media="(device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="icons/start-440x956.png" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)">
+<link rel="preload" href="film.json" as="fetch" type="application/json" crossorigin>
+<style>
+@font-face{font-family:Fraunces;src:url(fonts/fraunces.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Instrument Sans";src:url(fonts/instrument.woff2) format("woff2");font-weight:400 700;font-display:swap}
+:root{color-scheme:dark;--ground:#090a17;--night:#0e1029;--dusk:#14162f;--rise:#1c2048;--bone:#f3e9da;--haze:#a6adcc;--dim:#6d7499;--lamp:#ffb347;--auburn:#c8602f;--frost:#9cc4ff;--line:rgba(166,173,204,.16);
+--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--ground);color:var(--bone);overscroll-behavior:none}
+body{font:15px/1.4 "Instrument Sans",system-ui,-apple-system,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;position:fixed;inset:0;touch-action:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--frost);outline-offset:3px;border-radius:8px}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;display:block}
+h1,h2,.serif{font-family:Fraunces,Georgia,serif;font-weight:300;font-variation-settings:"SOFT" 100,"WONK" 1;letter-spacing:-.01em;margin:0}
+[hidden]{display:none!important}
+/* An opaque strip along the top edge. iPhones carry its colour on behind the clock, so app and status bar are one piece. */
+#edge{position:fixed;left:0;right:0;top:0;height:11px;background:var(--ground);z-index:40;pointer-events:none}
+#probe{position:fixed;left:-9px;top:0;width:0;height:100vh;padding:var(--st) var(--sr) var(--sb) var(--sl);visibility:hidden}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+.view{position:fixed;inset:0;display:none}
+.view.on{display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<i id="edge" aria-hidden="true"></i><i id="probe" aria-hidden="true"></i>
+<canvas id="gl" aria-hidden="true"></canvas>
+
+<section class="view on" id="intro" aria-label="Opening">
+  <div class="veil"></div>
+  <div class="head"><h1 id="title" aria-label="Emulsion">Emulsion</h1><p id="introline">A film camera that lives in your phone.</p></div>
+  <div class="open" id="start" hidden>
+    <button class="big" id="openShutter">Open the shutter</button>
+    <button class="quiet" id="practice">Practise on this scene</button>
+    <p class="fine" id="introfine"></p>
+  </div>
+  <div class="open put" id="put" hidden>
+    <div class="card"><h2>Put it on your Home Screen</h2>
+      <ol><li><i id="step1"></i><span>Tap share in the address bar</span></li><li><i id="step2"></i><span>Choose <b>Add to Home Screen</b><small>Not there? Tap View More first.</small></span></li><li><i class="own"></i><span>Tap <b>Add</b> and open it from its icon</span></li></ol>
+      <button class="big" id="install" hidden>Install Emulsion</button></div>
+    <button class="quiet" id="hereAnyway">Look around here first</button>
+  </div>
+  <div class="open desk" id="desk" hidden>
+    <div class="code"><img src="img/qr.svg" alt="QR code that opens Emulsion on your phone" width="148" height="148"></div>
+    <p>Scan this with your iPhone’s camera to put Emulsion on it.</p>
+    <button class="quiet" id="deskAnyway">Use it on this computer</button>
+  </div>
+</section>
+
+<section class="view" id="camera" aria-label="Camera">
+  <div class="cam" id="cam">
+    <header class="top">
+      <div class="lft"><button class="ic" id="bTimer" aria-label="Self-timer"></button><button class="ic" id="bGuide" aria-label="Frame lines"></button><button class="ic" id="bTorch" aria-label="Light" hidden></button></div>
+      <button class="hname" id="bName" aria-haspopup="dialog"><span id="hName"></span><i id="hDot" hidden></i></button>
+      <div class="rgt"><button class="ic" id="bFlip" aria-label="Turn the camera around"></button><button class="ic" id="bMore" aria-label="Settings"></button></div>
+    </header>
+    <div class="finder" id="finder">
+      <div class="pic" id="pic"><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i><b class="thirds"></b><b class="cross"></b>
+        <div class="hor" id="hor" hidden><i></i><i></i></div><div class="spot" id="spot" hidden></div>
+        <div class="sun" id="sun" hidden><i></i><em></em><output id="sunv"></output></div>
+        <div class="lenses" id="lenses"></div>
+        <div class="count" id="count" hidden></div>
+        <div class="recbar" id="recbar" hidden><i></i><span id="rectime">0:00</span><em id="level"></em></div>
+        <div class="blink" id="blink"></div>
+      </div>
+      <div class="label" id="label" aria-live="polite"><h2 id="pname"></h2><p id="pnote"></p></div>
+    </div>
+    <div class="deck" id="deck"><div class="strip" id="strip" role="group" aria-label="Shooting profiles"></div></div>
+    <div class="deck tune" id="tune" hidden></div>
+    <footer class="bar">
+      <button class="roll" id="bRoll" aria-label="Your pictures"><span id="rollthumb"></span><b id="rollcount"></b></button>
+      <div class="modes" role="group" aria-label="Photo or film"><button id="mPhoto" aria-pressed="true">Photo</button><button id="mFilm" aria-pressed="false">Film</button></div>
+      <button class="shutter" id="bShutter" aria-label="Take a picture"><i></i></button>
+      <button class="shape" id="bAspect" aria-label="Picture shape"><i></i><span></span></button>
+      <button class="dial" id="bTune" aria-label="Adjust the look" aria-expanded="false"></button>
+    </footer>
+  </div>
+</section>
+
+<section class="view" id="rollview" aria-label="Your pictures">
+  <header class="rhead"><button class="ic" id="rBack" aria-label="Back to the camera"></button><div><h2 id="rTitle">Your roll</h2><p id="rSub"></p></div><div class="ract"><button class="pill ghost" id="rImport">Import</button><button class="pill ghost" id="rSelect">Select</button></div></header>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" hidden><h2>Nothing on the roll yet</h2><p>Take a picture, or import one. RAW files work too: they are developed right here, without Apple’s noise removal and sharpening.</p><button class="big" id="eImport">Import a picture</button><button class="quiet" id="eSample">Try it on a sample picture</button></div>
+  <footer class="selbar" id="selbar" hidden><button class="pill" id="sExport">Save</button><button class="pill ghost" id="sApply">Apply look</button><button class="pill ghost" id="sLove">Love</button><button class="pill danger" id="sDelete">Delete</button></footer>
+  <input type="file" id="file" accept="image/*,.dng,video/*" multiple hidden>
+</section>
+
+<section class="view" id="dark" aria-label="Darkroom">
+  <div class="cam" id="dcam">
+    <header class="top"><div class="lft"><button class="ic" id="dBack" aria-label="Back to your pictures"></button></div><div class="dt"><b id="dName"></b><span id="dInfo"></span></div><div class="rgt"><button class="ic" id="dLove" aria-label="Love"></button><button class="ic" id="dDelete" aria-label="Delete"></button></div></header>
+    <div class="finder" id="stage"><div class="pic plainpic" id="dpic"><b class="thirds"></b><div class="spot" id="dspot" hidden></div><p class="orig" id="origtag" hidden>Untouched original</p></div>
+      <div class="label" id="dlabel" aria-live="polite"><h2 id="dpname"></h2><p id="dpnote"></p></div>
+      <div class="busy" id="busy" hidden><div class="ring"></div><p id="busytext"></p><button class="pill ghost" id="busystop" hidden>Stop</button></div></div>
+    <div class="player" id="player" hidden><button class="ic" id="vPlay" aria-label="Play"></button><div class="scrub" id="scrub"><u></u><i class="in"></i><i class="out"></i><b></b></div><span id="vTime"></span></div>
+    <div class="deck" id="ddeck"><div class="strip" id="dstrip" role="group" aria-label="Looks"></div></div>
+    <div class="deck tune" id="dtune" hidden></div>
+    <div class="deck tune" id="dcrop" hidden></div>
+    <footer class="bar dbar"><div class="tabs"><button id="tLook" class="tab on">Look</button><button id="tTune" class="tab">Adjust</button><button id="tCrop" class="tab">Crop</button></div><button id="bExport" class="big small">Save to phone</button></footer>
+  </div>
+</section>
+
+<p class="toast" id="toast" role="status" aria-live="polite"></p>
+<div class="sheetwrap" id="sheetwrap" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

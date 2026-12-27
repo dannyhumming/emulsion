@@ -1,0 +1,17 @@
+Emulsion uses these works by other people.
+
+ONNX Runtime Web 1.31.1 (vendor/ort, its .wasm file packed with gzip)
+Copyright (c) Microsoft Corporation. MIT License.
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Depth Anything V2 Small (models/depth-small.0.bin to .5.bin)
+By Lihe Yang, Bingyi Kang, Zilong Huang, Zhen Zhao, Xiaogang Xu, Jiashi Feng and Hengshuang Zhao. Apache License 2.0, full text in models/LICENSE-depth-anything.txt.
+Changed: the 4-bit export by onnx-community was rewritten as plain 32-bit arithmetic with the same weights, and cut into six parts.
+
+Mediabunny 1.66.5 (vendor/mediabunny.js)
+Copyright (c) Vanilagy and contributors. Mozilla Public License 2.0, https://www.mozilla.org/MPL/2.0/. Unchanged. Source: https://github.com/Vanilagy/mediabunny
+
+Fraunces (fonts/fraunces.woff2) by The Fraunces Project Authors, and Instrument Sans (fonts/instrument.woff2) by The Instrument Sans Project Authors
+SIL Open Font License 1.1, full text in fonts/OFL.txt
+
+Film characteristics (film.json) were worked out for this app from the curves in Kodak's published data sheets. Emulsion is not made or endorsed by Kodak, Technicolor or any film studio.
