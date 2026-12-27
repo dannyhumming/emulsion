@@ -156,6 +156,14 @@ h1,h2,.serif{font-family:Fraunces,Georgia,serif;font-weight:300;font-variation-s
 
 <p class="toast" id="toast" role="status" aria-live="polite"></p>
 <div class="sheetwrap" id="sheetwrap" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
-<script type="module" src="js/app.js"></script>
+<script>
+// If Emulsion does not come up, it is opened once more. If that does not help either, it says so.
+window.trouble = e => {
+  if (window.__ready) return; let n = 1; try { n = +sessionStorage.getItem('again') || 0; sessionStorage.setItem('again', n + 1); } catch (x) { /* no memory, no second try */ }
+  if (!n) location.reload(); else { document.getElementById('introline').textContent = 'Emulsion could not start. Open it again in a minute.'; console.error(e?.error || e?.reason || e); }
+};
+addEventListener('error', e => { if (e.target === window ? !window.__em : e.target.id === 'main') window.trouble(e); }, true);
+</script>
+<script type="module" src="js/app.js" id="main"></script>
 </body>
 </html>

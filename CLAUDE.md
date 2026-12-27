@@ -7,7 +7,7 @@ This repository is the app itself, served by GitHub Pages from `main` at https:/
 1. If people should notice it, raise `VERSION` in `js/version.js`. `NEWS` is one plain sentence shown once after the update, or empty.
 2. `python3 tools/stamp.py`. It writes the fingerprints of all files into `sw.js`. **Without it the change never reaches the phone.**
 3. `python3 tools/check.py some-folder` and look at the screenshots.
-4. Commit and push to `main`. Pages needs a minute or two. The phone fetches only what changed, in the background, and puts it on at its next start.
+4. Commit and push to `main`. Pages needs a minute or two. The phone fetches only what changed, in the background. The app on the screen stays as it is, its next start is the new version.
 
 ## Never
 
@@ -25,6 +25,12 @@ This repository is the app itself, served by GitHub Pages from `main` at https:/
 - The live stream arrives in ordinary video colours, kept originals in Display-P3. `open()` in `shaders.js` undoes the phone's tone curve in the stream's primaries for both, so a kept picture glows exactly like the viewfinder. `check.py` measures it.
 - The share sheet needs a fresh tap. `Share.warm` tells whether the last one still counts.
 - The owner opens the page with Chrome, so instructions never mention Safari.
+
+## How it renews itself
+
+- A new `sw.js` fetches and checks its files, then takes over at once (`skipWaiting` in `install`). Do not go back to letting it wait for a message from the page: Chrome puts that change off for minutes while the page draws or loads. Tried and measured in December 2026.
+- An iPhone that is closed in between starts with the new version without an `activate` event (WebKit stores it as soon as it is installed). So the page sends `tidy` a while after each start, and only copies older than the running one are thrown away. `MADE` tells which one is older.
+- If a start fails, `trouble()` in `index.html` opens the app once more. A repaired version still arrives when the page itself is broken, because the browser looks for a new `sw.js` by itself.
 
 ## Taste
 
